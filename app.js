@@ -284,7 +284,6 @@
     if (!data.length) {
       ctx.font = '16px Arial, sans-serif'; ctx.fillStyle = '#555';
       ctx.fillText('No positive rate observations are available to plot.', width / 2, height / 2);
-      drawLegend(ctx, width, result, 52);
       return;
     }
 
@@ -303,7 +302,7 @@
     const px = (dateMs) => left + (dateMs - minX) / xSpan * plotW;
     const py = (value) => bottom - (value - yMin) / (yMax - yMin) * plotH;
 
-    ctx.lineWidth = 1; ctx.font = '13px Arial, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 1; ctx.font = '17px Arial, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     for (let i = 0; i <= 5; i++) {
       const y = bottom - (plotH * i / 5);
       const value = yMin + (yMax - yMin) * i / 5;
@@ -323,7 +322,7 @@
     const thresholdY = py(REFERENCE_INVERSE_RATE);
     ctx.save(); ctx.strokeStyle = 'red'; ctx.lineWidth = 2; ctx.setLineDash([9, 7]);
     ctx.beginPath(); ctx.moveTo(left, thresholdY); ctx.lineTo(right, thresholdY); ctx.stroke(); ctx.restore();
-    ctx.fillStyle = '#111'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.font = '13px Arial, sans-serif';
+    ctx.fillStyle = '#111'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.font = '15px Arial, sans-serif';
     ctx.fillText(`THRESHOLD RATE = ${REFERENCE_RATE} mm/day`, left + 8, thresholdY - 4);
     const zeroY = py(0); ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(left, zeroY); ctx.lineTo(right, zeroY); ctx.stroke();
 
@@ -342,7 +341,7 @@
         ctx.strokeStyle = 'crimson'; ctx.lineWidth = 3; ctx.beginPath();
         ctx.moveTo(crossX - 8, zeroY - 8); ctx.lineTo(crossX + 8, zeroY + 8);
         ctx.moveTo(crossX + 8, zeroY - 8); ctx.lineTo(crossX - 8, zeroY + 8); ctx.stroke();
-        ctx.fillStyle = 'crimson'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+        ctx.fillStyle = 'crimson'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.font = '16px Arial, sans-serif';
         ctx.fillText(`Probable failure date: ${formatDate(result.futureZeroCrossing)}`, Math.min(right, crossX - 10), zeroY - 14);
       }
     }
@@ -352,31 +351,44 @@
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke();
     }
 
-    ctx.save(); ctx.fillStyle = '#111'; ctx.font = '15px Arial, sans-serif'; ctx.textAlign = 'center';
+    // Draw the complete, bold plot frame after the data so its top and right edges remain visible.
+    ctx.save(); ctx.setLineDash([]); ctx.strokeStyle = '#111'; ctx.lineWidth = 2.5;
+    ctx.strokeRect(left, top, plotW, plotH); ctx.restore();
+
+    ctx.save(); ctx.fillStyle = '#111'; ctx.font = '20px Arial, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('Date (dd-mm-yyyy)', left + plotW / 2, height - 28);
     ctx.translate(24, top + plotH / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('1 / Rate', 0, 0); ctx.restore();
-    drawLegend(ctx, width, result, 52);
+    drawLegend(ctx, result, { left, right, top });
   }
 
-  function drawLegend(ctx, width, result, y) {
+  function drawLegend(ctx, result, plot) {
     const items = [{ label: 'Observed 1/Rate', color: 'royalblue', shape: 'dot' }];
     if (Number.isFinite(result?.slope)) items.push({ label: `Best-fit line (R² = ${Number.isFinite(result.rSquared) ? result.rSquared.toFixed(3) : 'nan'})`, color: 'darkorange', shape: 'line' });
     if (result?.futureZeroCrossing) items.push({ label: 'Linear extrapolation', color: 'darkorange', shape: 'dash' });
     items.push({ label: '1 / Rate = 0.33', color: 'red', shape: 'dash' });
-    ctx.font = '12px Arial, sans-serif';
-    const gap = 24;
-    let x = 110;
+    ctx.font = '14px Arial, sans-serif';
+    const padX = 12, padY = 9, swatchWidth = 28, rowHeight = 23;
+    const labelWidth = Math.max(...items.map((item) => ctx.measureText(item.label).width));
+    const boxWidth = padX * 2 + swatchWidth + 8 + labelWidth;
+    const boxHeight = padY * 2 + items.length * rowHeight;
+    const boxX = plot.right - boxWidth - 10;
+    const boxY = plot.top + 10;
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,.94)'; ctx.strokeStyle = '#bdbdbd'; ctx.lineWidth = 1;
+    ctx.fillRect(boxX, boxY, boxWidth, boxHeight); ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
     for (const item of items) {
-      if (item.shape === 'dot') { ctx.fillStyle = item.color; ctx.beginPath(); ctx.arc(x + 5, y - 8, 5, 0, 2 * Math.PI); ctx.fill(); }
+      const y = boxY + padY + items.indexOf(item) * rowHeight + rowHeight / 2;
+      const x = boxX + padX;
+      if (item.shape === 'dot') { ctx.fillStyle = item.color; ctx.beginPath(); ctx.arc(x + 7, y, 5, 0, 2 * Math.PI); ctx.fill(); }
       else {
         ctx.save(); ctx.strokeStyle = item.color; ctx.lineWidth = 2;
         if (item.shape === 'dash') ctx.setLineDash([5, 4]);
-        ctx.beginPath(); ctx.moveTo(x, y - 8); ctx.lineTo(x + 24, y - 8); ctx.stroke(); ctx.restore();
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 24, y); ctx.stroke(); ctx.restore();
       }
       ctx.fillStyle = '#222'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText(item.label, x + 30, y - 8);
-      x += 30 + ctx.measureText(item.label).width + gap;
+      ctx.fillText(item.label, x + swatchWidth + 8, y);
     }
+    ctx.restore();
   }
 
   function renderHighRes(result, width = 1800) {
