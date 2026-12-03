@@ -25,7 +25,7 @@
     ui.fileName.textContent = sourceFile ? sourceFile.name : 'No CSV file selected';
     clearResults();
     ui.run.disabled = !sourceFile;
-    setFeedback(sourceFile ? 'CSV selected. Click Run Code to analyze it.' : '');
+    setFeedback(sourceFile ? 'CSV selected. Click Run to analyze it.' : '');
   });
   ui.run.addEventListener('click', runAnalysis);
   ui.pillar.addEventListener('change', () => showResult(resultById.get(ui.pillar.value)));
@@ -45,7 +45,7 @@
     activeResult = null;
     ui.loaded.textContent = '';
     ui.classification.textContent = '';
-    ui.equation.textContent = 'Select a CSV file, then click Run Code.';
+    ui.equation.textContent = 'Select a CSV file, then click Run.';
     ui.pillar.replaceChildren(new Option('No results', ''));
     ui.pillar.disabled = true;
     ui.saveGraph.disabled = true;
@@ -98,7 +98,7 @@
       setFeedback(error.message || String(error), true);
     } finally {
       ui.run.disabled = !sourceFile;
-      ui.run.textContent = 'Run Code';
+      ui.run.textContent = 'Run';
     }
   }
 
@@ -272,7 +272,7 @@
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, width, height);
     ctx.font = '18px Arial, sans-serif'; ctx.fillStyle = '#555'; ctx.textAlign = 'center';
     if (!result) {
-      ctx.fillText('Select a CSV file, then click Run Code', width / 2, height / 2);
+      ctx.fillText('Select a CSV file, then click Run', width / 2, height / 2);
       return;
     }
 
@@ -291,23 +291,22 @@
     if (result.futureZeroCrossing) maxX = Math.max(maxX, result.futureZeroCrossing.getTime());
     if (maxX === minX) { minX -= DAY_MS / 2; maxX += DAY_MS / 2; }
     const xSpan = maxX - minX;
-    const yValues = [0, REFERENCE_INVERSE_RATE, ...data.map((row) => 1 / row.rate)];
+    const yValues = [REFERENCE_INVERSE_RATE, ...data.map((row) => 1 / row.rate)];
     if (Number.isFinite(result.slope)) {
       yValues.push(result.intercept + result.slope * ((minX - result.firstDate.getTime()) / DAY_MS));
       yValues.push(result.intercept + result.slope * ((Math.min(result.lastDate.getTime(), maxX) - result.firstDate.getTime()) / DAY_MS));
     }
-    const yMinRaw = Math.min(...yValues), yMaxRaw = Math.max(...yValues);
-    const yPad = Math.max((yMaxRaw - yMinRaw) * 0.12, 0.04);
-    const yMin = yMinRaw - yPad, yMax = yMaxRaw + yPad;
+    const yMaxRaw = Math.max(...yValues, 0.25);
+    const yMin = 0;
+    const yMax = Math.max(0.5, Math.ceil(yMaxRaw / 0.25) * 0.25 + 0.125);
     const px = (dateMs) => left + (dateMs - minX) / xSpan * plotW;
     const py = (value) => bottom - (value - yMin) / (yMax - yMin) * plotH;
 
     ctx.lineWidth = 1; ctx.font = '17px Arial, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-    for (let i = 0; i <= 5; i++) {
-      const y = bottom - (plotH * i / 5);
-      const value = yMin + (yMax - yMin) * i / 5;
+    for (let value = 0; value <= yMax + 1e-9; value = Number((value + 0.25).toFixed(8))) {
+      const y = py(value);
       ctx.strokeStyle = '#d9d9d9'; ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
-      ctx.fillStyle = '#333'; ctx.fillText(Number(value.toPrecision(3)).toString(), left - 10, y);
+      ctx.fillStyle = '#333'; ctx.fillText(value.toFixed(2), left - 10, y);
     }
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     for (let i = 0; i <= 5; i++) {

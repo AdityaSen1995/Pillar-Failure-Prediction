@@ -21,7 +21,7 @@ The app fits a straight line to `1 / Rate` versus elapsed days from the first po
 ## Controls and exports
 
 - **Select file** loads a local CSV into the browser.
-- **Run Code** validates the data, fits each pillar, and displays its graph. Use the Pillar menu to switch graphs.
+- **Run** validates the data, fits each pillar, and displays its graph. Use the Pillar menu to switch graphs.
 - **Save Graph as JPEG** saves the currently selected graph.
 - **Export Safe Graphs** and **Export Unsafe Graphs** create Word documents with two graphs per row.
 - **Export Report** creates a formatted Excel workbook with the prediction results.
